@@ -14,6 +14,7 @@ debian06_ip: 10.50.0.16
 debian07_ip: 10.50.0.17
 debian08_ip: 10.50.0.18
 debian09_ip: 10.50.0.19 # hermes
+debian10_ip: 10.50.0.20 # acn-2
 
 # TrueNAS LXC containers
 lxc_s3_1: 10.20.1.148 # mgmt

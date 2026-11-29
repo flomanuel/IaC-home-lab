@@ -28,7 +28,7 @@ module "debian-09" {
   ]
 
   cores   = 2
-  memory  = 8192 # MiB (8 GiB)
+  memory  = 12288
   disk_gb = 60
 
   tags = ["hermes"]

@@ -75,6 +75,11 @@ play pb *args:
 playbooks:
     @ls {{ ansible_dir }}/playbooks | sed 's/\.yml$//' | grep -v '^site$'
 
+# Run every playbook against a single host, e.g. `just setup debian-10`
+[group('ansible')]
+setup host *args:
+    cd {{ ansible_dir }} && ansible-playbook playbooks/site.yml --limit {{ host }} {{ args }}
+
 # ---------- Checks ----------
 
 # Broken. Todo: fix
