@@ -97,6 +97,59 @@
     state: started
     enabled: true
     daemon_reload: true
+  register: seaweedfs_service
+
+- name: Apply pending SeaweedFS configuration
+  ansible.builtin.meta: flush_handlers
+
+# Local weed shell uses the master and filer directly, without admin S3 keys.
+- name: Provision S3 buckets
+  when:
+    - seaweedfs_buckets | length > 0
+    - >-
+      not ansible_check_mode or
+      seaweedfs_service.status.ActiveState | default('') == 'active'
+  vars:
+    seaweedfs_bucket_shell: >-
+      /usr/bin/timeout 30s /usr/local/bin/weed shell
+      -master=127.0.0.1:{{ seaweedfs_master_port }}
+      -filer=127.0.0.1:{{ seaweedfs_filer_port }}
+    # Each list row starts with two spaces, the exact name and a tab.
+    seaweedfs_existing_buckets: >-
+      {{ seaweedfs_bucket_list.stdout | regex_findall('(?m)^  (\S+)\tsize:') }}
+    seaweedfs_missing_buckets: >-
+      {{ seaweedfs_buckets | difference(seaweedfs_existing_buckets) | sort }}
+  block:
+    - name: Validate bucket names before passing them to weed shell
+      ansible.builtin.assert:
+        that: item is match('^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]\Z')
+      loop: "{{ seaweedfs_buckets }}"
+
+    - name: List S3 buckets after the filer is ready
+      ansible.builtin.command:
+        cmd: "{{ seaweedfs_bucket_shell }}"
+        stdin: s3.bucket.list
+      register: seaweedfs_bucket_list
+      changed_when: false
+      check_mode: false
+      until: seaweedfs_bucket_list.rc == 0
+      retries: 5
+      delay: 2
+
+    - name: Report buckets that would be created
+      ansible.builtin.debug:
+        msg: "Would create S3 bucket {{ item }}"
+      loop: "{{ seaweedfs_missing_buckets }}"
+      changed_when: true
+      when: ansible_check_mode
+
+    - name: Create missing S3 buckets
+      ansible.builtin.command:
+        cmd: "{{ seaweedfs_bucket_shell }}"
+        stdin: "s3.bucket.create -name {{ item }}"
+      loop: "{{ seaweedfs_missing_buckets }}"
+      changed_when: true
+      when: not ansible_check_mode
 
 # ---------- TLS ----------
 

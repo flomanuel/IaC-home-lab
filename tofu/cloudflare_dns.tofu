@@ -130,6 +130,16 @@ resource "cloudflare_dns_record" "docs_dot_home" {
   comment = "tofu;home-lab;paperless-ngx"
 }
 
+resource "cloudflare_dns_record" "mlops_dot_home" {
+  zone_id = var.zone_id_1
+  name    = "mlops.home"
+  content = "mlflow.debian-02.prod.home.sauers.link"
+  type    = "CNAME"
+  ttl     = 1
+  proxied = false
+  comment = "tofu;home-lab;mlflow"
+}
+
 resource "cloudflare_dns_record" "streaming_dot_home" {
   zone_id = var.zone_id_1
   name    = "streaming.home"

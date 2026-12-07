@@ -2,6 +2,11 @@
 # Host-specific values (version, IPs, FQDNs, data dir) live in group_vars/truenas_s3_and_borgbackup.yml.
 seaweedfs_user: seaweedfs
 seaweedfs_config_dir: /etc/seaweedfs
+# Each identity has name, access_key, secret_key and a list of actions
+# (e.g. ["Read:mlflow", "List:mlflow"]).
+seaweedfs_s3_identities: []
+# S3 bucket names to create. Removing a name leaves the stored data in place.
+seaweedfs_buckets: []
 # weed mini keeps master metadata, volumes and the filer store (leveldb2) here.
 seaweedfs_store_dir: "{{ seaweedfs_data_dir }}/data"
 # ansible_facts['architecture'] -> release asset suffix
@@ -13,6 +18,7 @@ seaweedfs_arch: "{{ seaweedfs_arch_map[ansible_facts['architecture']] }}"
 # 8888, 23646). They must differ from those: weed mini treats a port as taken
 # if nginx listens on it on any IP and silently moves to the next free one
 # (e.g. after a reboot, when nginx starts first). gRPC uses port + 10000.
+seaweedfs_master_port: 9333
 seaweedfs_s3_port: 7333
 seaweedfs_filer_port: 7888
 seaweedfs_admin_port: 7646

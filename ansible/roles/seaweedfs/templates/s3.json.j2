@@ -1,5 +1,4 @@
-{{ {
-  "identities": [
+{% set config = namespace(identities=[
     {
       "name": "admin",
       "credentials": [
@@ -10,5 +9,12 @@
       ],
       "actions": ["Admin", "Read", "List", "Tagging", "Write"]
     }
-  ]
-} | to_nice_json }}
+]) %}
+{% for identity in seaweedfs_s3_identities %}
+{% set config.identities = config.identities + [{
+  "name": identity.name,
+  "credentials": [{"accessKey": identity.access_key, "secretKey": identity.secret_key}],
+  "actions": identity.actions
+}] %}
+{% endfor %}
+{{ {"identities": config.identities} | to_nice_json }}

@@ -20,6 +20,15 @@ seaweedfs_mgmt_fqdn: s3-storage.mgmt.home.sauers.link
 # Let's Encrypt ACME acme challenge mail address
 seaweedfs_acme_email: admin@simia-cogitans.net
 
+# MLflow proxies artifact access for its tracking clients.
+seaweedfs_buckets:
+  - mlflow
+seaweedfs_s3_identities:
+  - name: mlflow
+    access_key: "{{ seaweedfs_mlflow_access_key }}"
+    secret_key: "{{ seaweedfs_mlflow_secret_key }}"
+    actions: ["Read:mlflow", "Write:mlflow", "List:mlflow", "Tagging:mlflow"]
+
 # ------ Borg backup server ------
 # borgbackup comes from Debian (borg 1.x), clients must use borg 1.x as well.
 # The TrueNAS dataset /mnt/borgbackup (borg_repo_dir) is mounted into the LXC.
