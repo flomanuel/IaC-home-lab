@@ -1,44 +1,53 @@
 # Home Lab IaC Project
 
-Infrastructure-as-code for the homelab: **OpenTofu** provisions VMs on the
-Proxmox node (`10.20.0.50`), **Ansible** configures the Linux guests. The
-Proxmox host itself and the Windows VMs are hand-managed by design.
-
-Network details: [docs/topology.md](docs/topology.md).
+**OpenTofu** provisions VMs on the Proxmox node (`10.20.0.50`) and manages
+firewall rules, Cloudflare DNS records and NetBird access policies. **Ansible**
+configures the Linux guests, including the Docker hosts and the K3s cluster.
+The Proxmox host and the operating system inside each Windows guest are managed
+by hand.
 
 ## Layout
 
-```
-tofu/                  OpenTofu root module (one state)
-  vm_*.tf              one file per VM — based on vm_example.tf.disabled
-  locals.tf            VLAN map + shared settings (local.common)
-  images.tf            Debian/Ubuntu cloud image downloads
+```text
+tofu/                  OpenTofu root module with an S3 backend
+  pve_vm_*.tofu        Proxmox VM definitions
+  pve_locals.tofu      VLANs and shared VM settings
+  pve_images.tofu      Debian and Ubuntu cloud image downloads
   modules/vm           Linux VM (cloud-init)
   modules/windows_vm   Windows VM (clone of hand-built template)
 ansible/
-  inventory/hosts.yml  static inventory (groups: docker_hosts, svc_hosts, k3s_*)
-  playbooks/           site, base, docker, k3s
-  roles/               base, nfs_mounts, docker, compose_service, k3s_*, _template_service
-  compose/<name>/      management plane only: dockhand (debian-01), hawser agent (other docker hosts)
-stacks/<name>/         compose stacks, deployed by Dockhand as git stacks (docs/runbooks/dockhand.md)
-stacks/backup/<host>/  offen/docker-volume-backup, one stack per docker host
-docs/runbooks/         step-by-step guides (new VM, Dockhand, API token, vmbr1, Windows template)
-justfile               front door: just --list
+  inventory/hosts.yml  host groups such as docker_hosts, k8s_control and k8s_worker
+  playbooks/           host configuration (list with just playbooks)
+  roles/               Linux baseline, Docker, K3s, storage and backups
+  compose/             Dockhand on debian-01 and its Hawser agent on debian-02
+k3s_setup/             cluster add-ons and backup configuration
+helm/                  Helm values for Nextcloud
+kubernetes/            test deployment for Traefik ingress
 ```
+
+Dockhand deploys the application stacks and the per-host backup stacks from
+the separate [GitOps-Docker repository](https://github.com/flomanuel/GitOps-Docker).
 
 ## Daily use
 
-New VM: [docs/runbooks/new-vm.md](docs/runbooks/new-vm.md). In short: copy
-`tofu/vm_example.tf.disabled`, `just apply`, add to the inventory, run the
-playbooks.
+Run `just --list` from the repository root to see all commands.
 
-```
-just plan / apply      OpenTofu
-just ping / site       Ansible
-just play <playbook>   single playbook
-```
+| Command | Purpose |
+| --- | --- |
+| `just plan` | Preview infrastructure changes. |
+| `just apply` | Review the plan and apply it. |
+| `just ping` | Check Ansible connectivity to Linux hosts. |
+| `just site` | Run the host-type playbooks. |
+| `just play docker_hosts --limit debian-02` | Configure one Docker host. |
+
+## Runbooks
+
+- [Add a Linux VM or clone a Windows VM](docs/runbooks/new-vm.md)
+- [Create a Proxmox API token for OpenTofu](docs/runbooks/proxmox-api-token.md)
+- [Build the Windows 11 template](docs/runbooks/windows-template.md)
+- [Pass an Intel GPU through to a Debian VM](docs/runbooks/manually_add_gpu.md)
+- [Deploy and verify MLflow](docs/runbooks/mlflow.md)
 
 ## Roadmap
 
-- Secrets to self-hosted [Infisical](https://infisical.com): replaces `.env`
-and `secrets.yml` (Infisical tofu provider + Ansible lookup exist).
+- Migrate to self-hosted Infisical.

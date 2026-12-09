@@ -1,7 +1,7 @@
 # One-time: Windows 11 template (manual)
 
-Windows has no cloud image, so the template is built by hand once and cloned
-by OpenTofu (`modules/windows_vm`).
+Build the Windows 11 template once in Proxmox. The OpenTofu module makes a
+full clone and sets its CPU, memory and network. [Windows VM module](../../tofu/modules/windows_vm/main.tofu)
 
 1. Upload the Windows 11 ISO and the latest
    [virtio-win ISO](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/latest-virtio-win/)
@@ -10,15 +10,17 @@ by OpenTofu (`modules/windows_vm`).
    - BIOS: OVMF (UEFI) + EFI disk, TPM 2.0 (both on `vm_pool`)
    - Machine: q35
    - Disk: SCSI on `vm_pool`, VirtIO SCSI single controller, e.g. 64 GB
-   - Network: VirtIO on `vmbr1`, any VLAN tag (the clone overrides it)
+   - Network: VirtIO on `vmbr1`, with a VLAN that can reach Windows Update during setup.
+     The clone uses the VLAN in the OpenTofu definition.
    - Attach both ISOs (two CD drives)
 3. Install Windows; load the VirtIO SCSI driver from the virtio ISO when no
    disk is found. After install, run `virtio-win-gt-x64.msi` (drivers) and
    install the **QEMU guest agent** from the same ISO.
 4. Windows Update, then whatever baseline you want baked in.
-5. Optional but recommended: generalize with
+5. From an elevated command prompt, run
    `C:\Windows\System32\Sysprep\sysprep.exe /generalize /oobe /shutdown`
-   so clones get unique SIDs/hostnames.
-6. Remove both CD drives, then right-click the VM → **Convert to template**.
+   to prepare the installation for cloning. [Microsoft Sysprep guide](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/sysprep-command-line-options?view=windows-11)
+6. With the VM shut down, remove both CD drives, then right-click the VM →
+   **Convert to template**.
 
 Record the template VMID — it's the `template_vm_id` in the tofu definitions.

@@ -25,12 +25,13 @@ and writes to the `mlflow` bucket on SeaweedFS.
    printf '%s\n' s3.bucket.list | /usr/local/bin/weed shell -master=127.0.0.1:9333 -filer=127.0.0.1:7888
    ```
 
-2. **Publish the DNS alias.** From the IaC repo, run `just plan`. Expect one
-   addition, `cloudflare_dns_record.mlops_dot_home`, pointing `mlops.home` to
-   `mlflow.debian-02.prod.home.sauers.link`, with Cloudflare proxying disabled.
-   Run `just apply` and approve its newly displayed plan only if it still shows
-   that one addition, zero changes and zero deletions. Resolve unrelated drift
-   separately before applying.
+2. **Check the DNS alias.** From the IaC repo, run `just plan`. The
+   `cloudflare_dns_record.mlops_dot_home` resource defines an unproxied CNAME
+   from `mlops.home` to `mlflow.debian-02.prod.home.sauers.link`. If the plan
+   shows no change to that record, continue to the next step. If it needs
+   creating or updating, review the full plan, resolve unrelated changes
+   separately, then review and approve the plan shown by `just apply`.
+   [DNS definition](../../tofu/cloudflare_dns.tofu)
 
 3. **Create the databases.** In `psql`, connect as a Postgres administrator to
    the `postgres` database on debian-01. Generate a URL-safe password with

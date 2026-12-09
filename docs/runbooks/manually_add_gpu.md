@@ -1,42 +1,49 @@
-# Manually add a GPU to a VM (that uses a cloud image)
+# Pass an Intel Arc A310 through to a Debian 13 VM
 
-## 1. Add gpu via pcie passthrough
+## Attach the GPU in Proxmox
 
-See OpenTofu files.
+Create a PCI resource mapping for the card under **Datacenter → Resource
+Mappings** in Proxmox. In the VM's OpenTofu module block, use the mapping
+name and the `q35` machine type. These are the settings for `debian-01`.
 
-## 2. add OS support for GPUs
-
-By default, cloud images do not support GPUs.
-
-1. Enable non-free-firmware
-
-```bash
-grep Components /etc/apt/sources.list.d/debian.sources
+```hcl
+machine     = "q35"
+pci_devices = [{ mapping = "arc-a310" }]
 ```
 
-2. Install the generic kernel and the firmware
+Review the change with `just plan` and apply it with `just apply`. Changing
+the machine type on an existing VM reboots it.
+[VM definition](../../tofu/pve_vm_debian-01_docker.tofu)
 
-```bash
-sudo apt update
-sudo apt install linux-image-amd64 firmware-intel-graphics
-```
+## Enable the GPU in the Debian guest
 
-3. Remove the cloud kernel
+1. Check the `Components:` lines in `/etc/apt/sources.list.d/debian.sources`.
+   If `non-free-firmware` is missing, add it alongside `main` for the Debian
+   binary package sources. [Debian graphics firmware](https://wiki.debian.org/GraphicsCard)
 
-Do this before rebooting.Otherwise, it would keep booting the cloud kernel.
+2. Install the generic amd64 kernel, Intel firmware and the PCI inspection tool.
 
-```bash
-sudo apt purge linux-image-cloud-amd64 linux-image-6.12.107+deb13-cloud-amd64
-```
+   ```bash
+   sudo apt update
+   sudo apt install linux-image-amd64 firmware-intel-graphics pciutils
+   ```
 
-apt will warn that you're removing the running kernel and ask whether to abort. Answer No. The running kernel stays in memory until the reboot, and update-grub runs automatically.
+3. Reboot with the Proxmox console open. In GRUB's **Advanced options for
+   Debian GNU/Linux**, select the new kernel entry ending in `-amd64`, without
+   `-cloud-` or recovery mode. Once logged in, verify the running kernel, GPU
+   driver and render device.
 
-4. Reboot and verify
+   ```bash
+   uname -r
+   lspci -nnk | grep -EA3 'VGA compatible controller|Display controller'
+   ls -l /dev/dri/by-path/*-render
+   ```
 
-```bash
-sudo reboot
-# after reboot:
-uname -r                      # should end in -amd64 without "cloud"
-lspci -k -s 01:00.0           # "Kernel driver in use: i915"
-ls -l /dev/dri/by-path/       # pci-0000:01:00.0-render -> ../renderD128
-```
+   The Arc A310 should show `Kernel driver in use: i915` and a render node.
+   The Jellyfin Compose stack on `debian-01` expects `/dev/dri/renderD128`.
+
+4. To keep booting the generic kernel, remove the cloud kernel packages
+   **after** verifying the generic kernel works. List the installed cloud
+   packages with `apt list --installed 'linux-image-*cloud-amd64'`. Pass the
+   installed cloud metapackage and versioned cloud image names to
+   `sudo apt purge`. Keep `linux-image-amd64` and the running kernel installed.
