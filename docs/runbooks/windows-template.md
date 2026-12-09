@@ -1,7 +1,6 @@
 # One-time: Windows 11 template (manual)
 
-Build the Windows 11 template once in Proxmox. The OpenTofu module makes a
-full clone and sets its CPU, memory and network. [Windows VM module](../../tofu/modules/windows_vm/main.tofu)
+Build the template once in Proxmox, then clone it there for each new Windows VM.
 
 1. Upload the Windows 11 ISO and the latest
    [virtio-win ISO](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/latest-virtio-win/)
@@ -11,7 +10,6 @@ full clone and sets its CPU, memory and network. [Windows VM module](../../tofu/
    - Machine: q35
    - Disk: SCSI on `vm_pool`, VirtIO SCSI single controller, e.g. 64 GB
    - Network: VirtIO on `vmbr1`, with a VLAN that can reach Windows Update during setup.
-     The clone uses the VLAN in the OpenTofu definition.
    - Attach both ISOs (two CD drives)
 3. Install Windows; load the VirtIO SCSI driver from the virtio ISO when no
    disk is found. After install, run `virtio-win-gt-x64.msi` (drivers) and
@@ -23,4 +21,6 @@ full clone and sets its CPU, memory and network. [Windows VM module](../../tofu/
 6. With the VM shut down, remove both CD drives, then right-click the VM →
    **Convert to template**.
 
-Record the template VMID — it's the `template_vm_id` in the tofu definitions.
+To create a VM, right-click the template in Proxmox and select **Clone**.
+Choose **Full Clone**, an unused VMID and a name. Check the clone's CPU, memory
+and VLAN tag before starting it, then complete Windows setup in the console.

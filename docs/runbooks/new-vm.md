@@ -66,11 +66,3 @@
 To retire the VM, remove `tofu/pve_vm_myapp.tofu` and any references to its
 module or outputs. Review the planned removals with `just plan`, run
 `just apply`, then remove its inventory entry and host variables.
-
-## New Windows VM
-
-Copy the commented Windows module block from `tofu/pve_vm_example_detail.tofu.disabled`
-into a new `.tofu` file under `tofu/` and uncomment it. Set the module label,
-VM name, network and `template_vm_id` for the template you built. Run
-`just plan` and `just apply`, then configure the guest OS manually.
-[Windows template runbook](windows-template.md)

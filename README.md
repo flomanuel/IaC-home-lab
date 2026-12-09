@@ -1,10 +1,13 @@
+![Home lab infrastructure overview](docs/assets/Neon-IaC-Home-Lab%20Infrastruktur%C3%BCbersicht.png)
+
 # Home Lab IaC Project
 
-**OpenTofu** provisions VMs on the Proxmox node (`10.20.0.50`) and manages
+[![License: AGPLv3](https://img.shields.io/badge/license-AGPLv3-blue)](LICENSE)
+
+**OpenTofu** provisions Linux VMs on the Proxmox node (`10.20.0.50`) and manages
 firewall rules, Cloudflare DNS records and NetBird access policies. **Ansible**
 configures the Linux guests, including the Docker hosts and the K3s cluster.
-The Proxmox host and the operating system inside each Windows guest are managed
-by hand.
+The Proxmox host and Windows VMs are managed by hand.
 
 ## Layout
 
@@ -14,7 +17,6 @@ tofu/                  OpenTofu root module with an S3 backend
   pve_locals.tofu      VLANs and shared VM settings
   pve_images.tofu      Debian and Ubuntu cloud image downloads
   modules/vm           Linux VM (cloud-init)
-  modules/windows_vm   Windows VM (clone of hand-built template)
 ansible/
   inventory/hosts.yml  host groups such as docker_hosts, k8s_control and k8s_worker
   playbooks/           host configuration (list with just playbooks)
@@ -42,9 +44,9 @@ Run `just --list` from the repository root to see all commands.
 
 ## Runbooks
 
-- [Add a Linux VM or clone a Windows VM](docs/runbooks/new-vm.md)
+- [Add a Linux VM](docs/runbooks/new-vm.md)
 - [Create a Proxmox API token for OpenTofu](docs/runbooks/proxmox-api-token.md)
-- [Build the Windows 11 template](docs/runbooks/windows-template.md)
+- [Build and clone a Windows 11 template in Proxmox](docs/runbooks/windows-template.md)
 - [Pass an Intel GPU through to a Debian VM](docs/runbooks/manually_add_gpu.md)
 - [Deploy and verify MLflow](docs/runbooks/mlflow.md)
 

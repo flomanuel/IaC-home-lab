@@ -59,15 +59,3 @@ module "example" {
 output "example" {
   value = module.example.summary
 }
-
-# --- Windows variant ---
-# module "win_example" {
-#   source = "./modules/windows_vm"
-#   common = local.common
-#
-#   name           = "win-example"
-#   template_vm_id = 9100 # the hand-built template, see docs/runbooks/windows-template.md
-#   networks       = [{ vlan = "prod" }]
-#   cores          = 4
-#   memory         = 8192
-# }
